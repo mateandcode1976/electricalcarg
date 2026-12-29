@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>CalcElectro AR — Calculadora de Materiales Eléctricos</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-card: #131c31;
+      --bg-input: #0f172a;
+      --bg-soft: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #26344d;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --danger: #ef4444;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      --radius: 14px;
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-soft: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      overscroll-behavior-y: none;
+    }
+
+    button, .drawer-item, .brand-icon {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Encabezado NO fijo con soporte safe-area para APK/WebView */
+    header {
+      position: relative;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(14px + var(--sat)) calc(16px + var(--sar)) 14px calc(16px + var(--sal));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 40px;
+      height: 40px;
+      display: block;
+    }
+
+    .brand-text h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .menu-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .menu-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Drawer lateral */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(300px, 85vw);
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      z-index: 101;
+      display: flex;
+      flex-direction: column;
+      padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) 16px;
+      overflow-y: auto;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .drawer-group-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 12px 0 8px;
+      font-weight: 700;
+    }
+
+    .drawer-item {
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawer-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Contenedor principal */
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal));
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 1.02rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h3 {
+      font-size: 0.92rem;
+      margin: 14px 0 8px;
+      color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    /* Estimador de cargas */
+    .load-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .load-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .load-row {
+      display: grid;
+      grid-template-columns: auto 1.5fr 0.7fr 0.55fr 0.65fr 0.9fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .load-row.disabled {
+      opacity: 0.55;
+    }
+
+    .load-row input[type="number"] {
+      padding: 7px 8px;
+      font-size: 0.85rem;
+    }
+
+    .load-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .load-sub {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .load-inputs {
+      display: contents;
+    }
+
+    @media (max-width: 720px) {
+      .load-row {
+        grid-template-columns: auto 1fr auto;
+      }
+      .load-row .load-inputs {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+    }
+
+    .load-summary {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .inline-add {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .inline-add {
+        flex-direction: column;
+      }
+    }
+
+    /* Resultados / KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .kpi {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .kpi span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi strong {
+      font-size: 1.12rem;
+      color: var(--accent);
+    }
+
+    .circuit-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.84rem;
+    }
+
+    .circuit-table th,
+    .circuit-table td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .circuit-table th {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    /* Checklists */
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .check-item.done span {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(20px + var(--sab));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ok);
+      color: #042f2e;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: all 0.22s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <!-- Logo SVG geométrico inline CalcElectro AR (tablero + rayo) -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="40" height="40">
+          <defs>
+            <linearGradient id="elGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8" />
+              <stop offset="100%" stop-color="#0284C7" />
+            </linearGradient>
+            <linearGradient id="boltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FDE047" />
+              <stop offset="100%" stop-color="#F59E0B" />
+            </linearGradient>
+          </defs>
+          <rect x="44" y="44" width="424" height="424" rx="92" fill="#0F172A" stroke="url(#elGrad)" stroke-width="20" />
+          <rect x="108" y="108" width="296" height="296" rx="44" fill="none" stroke="#1E293B" stroke-width="14" />
+          <circle cx="152" cy="152" r="14" fill="#38BDF8" />
+          <circle cx="360" cy="152" r="14" fill="#38BDF8" />
+          <circle cx="152" cy="360" r="14" fill="#10B981" />
+          <circle cx="360" cy="360" r="14" fill="#10B981" />
+          <polygon points="282,118 178,274 248,274 224,394 334,234 264,234" fill="url(#boltGrad)" stroke="#0B1120" stroke-width="10" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>CalcElectro AR</h1>
+        <p id="headerSubtitle">Instalación</p>
+      </div>
+    </div>
+    <button class="menu-btn" id="openMenuBtn" aria-label="Abrir menú">☰</button>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Menú lateral">
+    <div class="drawer-header">
+      <h2>Menú</h2>
+      <button class="close-btn" id="closeMenuBtn" aria-label="Cerrar menú">✕</button>
+    </div>
+
+    <div class="drawer-group-title">Secciones</div>
+    <button class="drawer-item active" data-tab="instalacion">⚡ Instalación</button>
+    <button class="drawer-item" data-tab="materiales">📦 Materiales</button>
+    <button class="drawer-item" data-tab="herramientas">🛠️ Herramientas</button>
+
+    <div class="drawer-group-title">Acciones</div>
+    <button class="drawer-item" id="copyBtn">📋 Copiar lista</button>
+    <button class="drawer-item" id="downloadBtn">💾 Descargar TXT</button>
+    <button class="drawer-item" id="themeBtn">🌙 Modo claro / oscuro</button>
+  </aside>
+
+  <main>
+    <!-- SECCIÓN 1: INSTALACIÓN -->
+    <section class="tab-panel active" id="tab-instalacion">
+      <div class="card">
+        <h2>⚡ Parámetros generales de la instalación</h2>
+        <div class="grid-2">
+          <label class="field">
+            Tipo de instalación
+            <select id="elSystem">
+              <option value="mono">Monofásica 220V</option>
+              <option value="tri">Trifásica 380V</option>
+            </select>
+          </label>
+          <label class="field">
+            Tipo de obra
+            <select id="elWorkType">
+              <option value="nueva">Obra nueva</option>
+              <option value="refaccion">Refacción</option>
+              <option value="ampliacion">Ampliación</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-3" style="margin-top: 12px;">
+          <label class="field">
+            Canalización
+            <select id="elConduit">
+              <option value="corrugado">Embutida en caño corrugado</option>
+              <option value="rigido">Caño rígido PVC</option>
+              <option value="bandeja">Bandeja o cablecanal</option>
+            </select>
+          </label>
+          <label class="field">
+            Longitud promedio de tirada (m)
+            <input type="number" id="elLength" min="2" max="200" step="1" value="18" />
+          </label>
+          <label class="field">
+            Demanda directa (kW)
+            <input type="number" id="elDemandKw" min="0.5" max="100" step="0.1" value="5.5" />
+          </label>
+        </div>
+
+        <!-- ESTIMADOR DE CARGAS POR ARTEFACTO/CIRCUITO -->
+        <div class="load-box">
+          <h3>🔌 Estimador de cargas por artefacto / circuito</h3>
+          <p class="muted">Elegí una carga del desplegable, cargá Potencia (W), Cantidad y Factor de uso / simultaneidad (0.1 a 1.0) y sumala a la lista.</p>
+
+          <div class="grid-2" style="margin-top: 10px;">
+            <label class="field">
+              Artefacto / carga precargada
+              <select id="loadSelect"></select>
+            </label>
+            <div class="grid-3">
+              <label class="field">
+                Potencia (W)
+                <input type="number" id="loadW" min="1" placeholder="Ej: 1200" />
+              </label>
+              <label class="field">
+                Cant.
+                <input type="number" id="loadQty" min="1" placeholder="Ej: 1" />
+              </label>
+              <label class="field">
+                F. uso (0-1)
+                <input type="number" id="loadFactor" min="0.1" max="1" step="0.05" placeholder="Ej: 0.8" />
+              </label>
+            </div>
+          </div>
+
+          <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn" id="addLoadRowBtn">+ Agregar a la lista</button>
+          </div>
+
+          <div class="inline-add">
+            <input type="text" id="newCatalogName" placeholder="Nuevo artefacto para el desplegable (Ej: Anafe inducción)" />
+            <button type="button" class="btn btn-secondary" id="addCatalogBtn">+ Crear y sumar al desplegable</button>
+          </div>
+
+          <div class="load-list" id="loadList"></div>
+
+          <div class="load-summary">
+            <div>
+              <strong>Total tildados:</strong>
+              <span id="loadTotalW">0</span> W ·
+              <span id="loadTotalKw">0.00</span> kW ·
+              <span id="loadTotalA">0.0</span> A est.
+            </div>
+            <button type="button" class="btn" id="applyLoadBtn">Aplicar a la instalación</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📊 Cálculo en tiempo real (criterio AEA 90364)</h2>
+        <div class="kpi-grid" id="elKpis"></div>
+
+        <h3>Circuitos recomendados</h3>
+        <div class="table-wrap">
+          <table class="circuit-table">
+            <thead>
+              <tr>
+                <th>Circuito</th>
+                <th>Cant.</th>
+                <th>Cable</th>
+                <th>Térmica (Curva C)</th>
+              </tr>
+            </thead>
+            <tbody id="circuitTableBody"></tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin-top: 10px;">
+          Nota: Valores orientativos para cos φ ≈ 0.85 y caída de tensión estándar. Verificar siempre selectividad, poder de corte e Icc real según AEA 90364.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: MATERIALES -->
+    <section class="tab-panel" id="tab-materiales">
+      <div class="card">
+        <h2>📦 Lista de materiales de obra</h2>
+        <p class="muted">Generada automáticamente según el tipo de instalación, canalización y circuitos calculados. Tildá lo que ya preparaste o compraste.</p>
+        <ul class="check-list" id="elMaterials"></ul>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: HERRAMIENTAS -->
+    <section class="tab-panel" id="tab-herramientas">
+      <div class="card">
+        <h2>🛠️ Checklist de herramientas y EPP</h2>
+        <p class="muted">Marcá tu equipo antes de salir a obra. Se guarda automáticamente.</p>
+        <div id="toolsContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Listo</div>
+
+  <script>
+    const STORAGE_KEY = "calcelectro_ar_v1";
+
+    const DEFAULT_CATALOG = [
+      "Iluminación LED",
+      "Tomas generales",
+      "Aire Acondicionado Split",
+      "Horno eléctrico",
+      "Pava eléctrica",
+      "Microondas",
+      "Heladera c/freezer",
+      "Termotanque eléctrico",
+      "Lavarropas",
+      "Bomba de agua",
+      "Ducha eléctrica",
+      "Soldadora / taller"
+    ];
+
+    const TOOLS_DATA = {
+      "Medición y prueba": [
+        "Pinza amperométrica True RMS (AC/DC)",
+        "Multímetro digital CAT III / IV",
+        "Buscapolo / detector de tensión sin contacto",
+        "Megóhmetro (medición de aislación)",
+        "Telurímetro (medición de puesta a tierra)"
+      ],
+      "Herramientas manuales aisladas VDE": [
+        "Juego de destornilladores aislados VDE 1000V (planos y Phillips)",
+        "Alicate de corte diagonal aislado VDE",
+        "Pinza universal y pinza de punta aisladas VDE",
+        "Pelacables automático y crimpadora de punteras huecas"
+      ],
+      "Canalización y obra": [
+        "Cinta pasacable de acero o nailon (15–20 m)",
+        "Taladro percutor / atornillador inalámbrico + mechas",
+        "Martillo, cortafierro / masa y nivel de burbuja",
+        "Cinta métrica, lápiz de obra y trincheta / tijera p/ cablecanal"
+      ],
+      "Seguridad y EPP": [
+        "Guantes dieléctricos y guantes de trabajo mecánico",
+        "Calzado de seguridad dieléctrico",
+        "Lentes de protección y casco (si aplica en obra)",
+        "Candado / tarjeta de bloqueo (LOTO)"
+      ],
+      "Insumos consumibles": [
+        "Cinta aisladora PVC (negra, celeste, verde/amarillo)",
+        "Precintos plásticos y tarugos con tornillos",
+        "Punteras huecas / terminales preaislados y termocontraíble",
+        "Lubricante pasacable y etiquetas identificatorias de circuitos"
+      ]
+    };
+
+    let state = {
+      theme: "dark",
+      activeTab: "instalacion",
+      catalog: [...DEFAULT_CATALOG],
+      loads: [],
+      checked: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = {
+          theme: parsed.theme || "dark",
+          activeTab: parsed.activeTab || "instalacion",
+          catalog: Array.isArray(parsed.catalog) && parsed.catalog.length ? parsed.catalog : [...DEFAULT_CATALOG],
+          loads: Array.isArray(parsed.loads) ? parsed.loads : [],
+          checked: parsed.checked || {}
+        };
+      } catch (e) {
+        console.warn("Error leyendo localStorage:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    // Menú lateral (drawer)
+    const drawer = document.getElementById("drawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+
+    function openDrawer() {
+      drawer.classList.add("open");
+      backdrop.classList.add("open");
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+
+    document.getElementById("openMenuBtn").addEventListener("click", openDrawer);
+    document.getElementById("closeMenuBtn").addEventListener("click", closeDrawer);
+    backdrop.addEventListener("click", closeDrawer);
+
+    // Navegación
+    const tabNames = {
+      instalacion: "Instalación",
+      materiales: "Materiales",
+      herramientas: "Herramientas"
+    };
+
+    function setTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + tabId).classList.add("active");
+      document.querySelectorAll(".drawer-item[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      document.getElementById("headerSubtitle").textContent = tabNames[tabId] || "Instalación";
+      saveState();
+      closeDrawer();
+    }
+
+    document.querySelectorAll(".drawer-item[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => setTab(btn.dataset.tab));
+    });
+
+    // Tema claro / oscuro + theme-color dinámico
+    function applyTheme() {
+      const isLight = state.theme === "light";
+      document.body.classList.toggle("light", isLight);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", isLight ? "#ffffff" : "#0b1120");
+    }
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+      closeDrawer();
+    });
+
+    // Catálogo desplegable de cargas
+    function renderCatalog() {
+      const sel = document.getElementById("loadSelect");
+      const current = sel.value;
+      sel.innerHTML = `<option value="">-- Elegir artefacto / carga --</option>` +
+        state.catalog.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+      if (state.catalog.includes(current)) sel.value = current;
+    }
+
+    document.getElementById("addCatalogBtn").addEventListener("click", () => {
+      const input = document.getElementById("newCatalogName");
+      const name = input.value.trim();
+      if (!name) return showToast("Escribí el nombre del artefacto");
+      if (!state.catalog.includes(name)) {
+        state.catalog.push(name);
+        saveState();
+        renderCatalog();
+      }
+      document.getElementById("loadSelect").value = name;
+      input.value = "";
+      showToast("Agregado al desplegable");
+    });
+
+    document.getElementById("addLoadRowBtn").addEventListener("click", () => {
+      const name = document.getElementById("loadSelect").value;
+      const w = parseFloat(document.getElementById("loadW").value);
+      const qty = parseFloat(document.getElementById("loadQty").value);
+      const factor = parseFloat(document.getElementById("loadFactor").value);
+
+      if (!name) return showToast("Elegí un artefacto del desplegable");
+      if (!(w > 0) || !(qty > 0) || !(factor > 0 && factor <= 1)) {
+        return showToast("Completá Potencia (W), Cant. y F. uso (0.1 a 1)");
+      }
+
+      state.loads.push({
+        id: "ld_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        name,
+        w,
+        qty,
+        factor,
+        enabled: true
+      });
+
+      document.getElementById("loadW").value = "";
+      document.getElementById("loadQty").value = "";
+      document.getElementById("loadFactor").value = "";
+      saveState();
+      renderLoads();
+    });
+
+    function calcLoadCurrentA(totalW) {
+      const sys = document.getElementById("elSystem").value;
+      const cosPhi = 0.85;
+      if (sys === "tri") {
+        return totalW / (Math.sqrt(3) * 380 * cosPhi);
+      }
+      return totalW / (220 * cosPhi);
+    }
+
+    function renderLoads() {
+      const list = document.getElementById("loadList");
+      if (!state.loads.length) {
+        list.innerHTML = `<p class="muted" style="padding:6px 2px;">Todavía no agregaste cargas a la lista.</p>`;
+        updateLoadTotals();
+        return;
+      }
+
+      list.innerHTML = state.loads.map((item, idx) => {
+        const subW = item.enabled ? (item.w * item.qty * item.factor) : 0;
+        const subA = calcLoadCurrentA(subW);
+        return `
+          <div class="load-row ${item.enabled ? "" : "disabled"}">
+            <input type="checkbox" ${item.enabled ? "checked" : ""} data-idx="${idx}" class="ld-chk" aria-label="Usar ${escapeHtml(item.name)}" />
+            <div class="load-name">${escapeHtml(item.name)}</div>
+            <div class="load-inputs">
+              <input type="number" min="1" value="${item.w}" data-idx="${idx}" data-field="w" title="Potencia (W)" />
+              <input type="number" min="1" value="${item.qty}" data-idx="${idx}" data-field="qty" title="Cantidad" />
+              <input type="number" min="0.1" max="1" step="0.05" value="${item.factor}" data-idx="${idx}" data-field="factor" title="Factor de uso (0.1 a 1)" />
+            </div>
+            <div class="load-sub">${subW.toFixed(0)} W / ${subA.toFixed(1)} A</div>
+            <button type="button" class="btn-danger" data-del="${idx}" title="Quitar">✕</button>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".ld-chk").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const i = Number(e.target.dataset.idx);
+          state.loads[i].enabled = e.target.checked;
+          saveState();
+          renderLoads();
+        });
+      });
+
+      list.querySelectorAll("input[type='number']").forEach(inp => {
+        inp.addEventListener("input", e => {
+          const i = Number(e.target.dataset.idx);
+          const f = e.target.dataset.field;
+          const v = parseFloat(e.target.value);
+          state.loads[i][f] = isNaN(v) ? 0 : v;
+          saveState();
+          updateLoadTotals();
+          const row = e.target.closest(".load-row");
+          const item = state.loads[i];
+          const sw = item.enabled ? (item.w * item.qty * item.factor) : 0;
+          row.querySelector(".load-sub").textContent = `${sw.toFixed(0)} W / ${calcLoadCurrentA(sw).toFixed(1)} A`;
+        });
+      });
+
+      list.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const i = Number(e.target.dataset.del);
+          state.loads.splice(i, 1);
+          saveState();
+          renderLoads();
+        });
+      });
+
+      updateLoadTotals();
+    }
+
+    function updateLoadTotals() {
+      const totalW = state.loads.reduce((acc, item) => {
+        return acc + (item.enabled ? (item.w * item.qty * item.factor) : 0);
+      }, 0);
+      const totalKw = totalW / 1000;
+      const totalA = calcLoadCurrentA(totalW);
+
+      document.getElementById("loadTotalW").textContent = totalW.toFixed(0);
+      document.getElementById("loadTotalKw").textContent = totalKw.toFixed(2);
+      document.getElementById("loadTotalA").textContent = totalA.toFixed(1);
+      return totalKw;
+    }
+
+    document.getElementById("applyLoadBtn").addEventListener("click", () => {
+      const kw = updateLoadTotals();
+      if (kw <= 0) return showToast("Tildá al menos una carga con potencia");
+      document.getElementById("elDemandKw").value = kw.toFixed(2);
+      calculateAll();
+      showToast("Potencia aplicada a la instalación");
+    });
+
+    function recommendCableAndBreaker(amps) {
+      if (amps <= 10) return { cable: "1.5 mm²", breaker: "C10 A" };
+      if (amps <= 16) return { cable: "2.5 mm²", breaker: "C16 A" };
+      if (amps <= 20) return { cable: "2.5 mm²", breaker: "C20 A" };
+      if (amps <= 25) return { cable: "4 mm²", breaker: "C25 A" };
+      if (amps <= 32) return { cable: "6 mm²", breaker: "C32 A" };
+      if (amps <= 40) return { cable: "10 mm²", breaker: "C40 A" };
+      if (amps <= 50) return { cable: "10 mm²", breaker: "C50 A" };
+      return { cable: "16 mm²", breaker: "C63 A" };
+    }
+
+    function renderCheckList(containerId, items, prefix) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map((text, idx) => {
+        const key = prefix + "_" + idx;
+        const done = !!state.checked[key];
+        return `
+          <li class="check-item ${done ? "done" : ""}">
+            <input type="checkbox" ${done ? "checked" : ""} data-key="${key}" />
+            <span>${escapeHtml(text)}</span>
+          </li>
+        `;
+      }).join("");
+
+      el.querySelectorAll("input[type='checkbox']").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const k = e.target.dataset.key;
+          state.checked[k] = e.target.checked;
+          e.target.closest(".check-item").classList.toggle("done", e.target.checked);
+          saveState();
+        });
+      });
+    }
+
+    function calculateAll() {
+      const sys = document.getElementById("elSystem").value;
+      const workType = document.getElementById("elWorkType").value;
+      const conduit = document.getElementById("elConduit").value;
+      const avgLen = parseFloat(document.getElementById("elLength").value) || 18;
+      const demandKw = parseFloat(document.getElementById("elDemandKw").value) || 5.5;
+
+      const designA = calcLoadCurrentA(demandKw * 1000);
+      const mainSpec = recommendCableAndBreaker(designA * 1.15);
+      const mainPoles = sys === "tri" ? "4×" : "2×";
+      const diffRating = designA <= 25 ? "25 A" : designA <= 40 ? "40 A" : "63 A";
+
+      // Circuitos orientativos según criterio AEA 90364
+      const qtyIug = Math.max(1, Math.ceil(demandKw / 6));
+      const qtyTug = Math.max(1, Math.ceil(demandKw / 3.5));
+      const qtyTue = demandKw >= 4 ? Math.ceil((demandKw - 2) / 3) : 1;
+      const qtyAcu = demandKw >= 6 ? Math.ceil(demandKw / 6) : 1;
+      const totalCircuits = qtyIug + qtyTug + qtyTue + qtyAcu;
+
+      document.getElementById("elKpis").innerHTML = `
+        <div class="kpi"><span>Potencia de demanda</span><strong>${demandKw.toFixed(2)} kW</strong></div>
+        <div class="kpi"><span>Corriente de diseño</span><strong>${designA.toFixed(1)} A</strong></div>
+        <div class="kpi"><span>Circuitos sugeridos</span><strong>${totalCircuits} circ.</strong></div>
+        <div class="kpi"><span>Acometida / principal</span><strong>${mainSpec.cable}</strong></div>
+        <div class="kpi"><span>Térmica general</span><strong>${mainPoles}${mainSpec.breaker.replace("C", "")}</strong></div>
+        <div class="kpi"><span>Diferencial (30 mA)</span><strong>${mainPoles}${diffRating}</strong></div>
+      `;
+
+      const circuitRows = [
+        { name: "IUG (Iluminación uso general)", qty: qtyIug, cable: "1.5 mm²", brk: "2×C10 A" },
+        { name: "TUG (Tomas uso general)", qty: qtyTug, cable: "2.5 mm²", brk: "2×C16 A" },
+        { name: "TUE (Tomas uso especial)", qty: qtyTue, cable: "4 mm²", brk: "2×C20 A" },
+        { name: "ACU (Aire / carga única)", qty: qtyAcu, cable: "4 mm²", brk: "2×C20 / C25 A" }
+      ];
+
+      document.getElementById("circuitTableBody").innerHTML = circuitRows.map(c => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td><span class="badge">${c.qty}</span></td>
+          <td>${c.cable}</td>
+          <td>${c.brk}</td>
+        </tr>
+      `).join("");
+
+      // Estimación de materiales
+      const m15 = Math.ceil(qtyIug * avgLen * 1.15);
+      const m25 = Math.ceil(qtyTug * avgLen * 1.15);
+      const m4 = Math.ceil((qtyTue + qtyAcu) * avgLen * 1.15);
+      const mMain = Math.ceil(avgLen * 0.5) + 4;
+      const conduitTotal = Math.ceil((totalCircuits * avgLen * 0.65) + 5);
+      const boxesRect = qtyTug * 5 + qtyTue * 2 + qtyAcu;
+      const boxesOct = qtyIug * 5;
+      const dinModules = Math.ceil(((sys === "tri" ? 8 : 4) + totalCircuits * 2) * 1.25);
+
+      const conduitLabel = conduit === "corrugado"
+        ? "Caño corrugado ignífugo Ø20/25 mm"
+        : conduit === "rigido"
+          ? "Caño rígido PVC Ø20/25 mm + curvas y uniones"
+          : "Tiras de cablecanal / bandeja portacables + accesorios";
+
+      const mats = [
+        `${mMain} m × Cable unipolar ${mainSpec.cable} (marrón/negro/gris fase, celeste neutro, verde/amarillo tierra) — acometida/principal`,
+        `${m15} m × Cable unipolar 1.5 mm² (fase, neutro, retorno y tierra) — IUG`,
+        `${m25} m × Cable unipolar 2.5 mm² (fase, neutro y tierra) — TUG`,
+        `${m4} m × Cable unipolar 4 mm² (fase, neutro y tierra) — TUE / ACU`,
+        `1 × Llave termomagnética general ${mainPoles}${mainSpec.breaker.replace("C", "")} Curva C`,
+        `1 × Interruptor diferencial ${mainPoles}${diffRating} — 30 mA (Clase AC/A)`,
+        `${qtyIug} × Térmicas 2×C10 A (IUG)`,
+        `${qtyTug} × Térmicas 2×C16 A (TUG)`,
+        `${qtyTue} × Térmicas 2×C20 A (TUE) + ${qtyAcu} × Térmicas 2×C20/C25 A (ACU)`,
+        `1 × Tablero / gabinete DIN de ${dinModules} módulos (${workType === "nueva" ? "embutir" : "superficie / embutir"}) + borneras y peine`,
+        `${boxesRect} × Cajas rectangulares + ${boxesOct} × Cajas octogonales / de pase`,
+        `${qtyTug * 4 + qtyTue * 2} × Módulos tomacorrientes 10A/20A + bastidores y tapas`,
+        `${qtyIug * 3} × Llaves de punto / combinación`,
+        `${conduitTotal} m × ${conduitLabel} + conectores`,
+        `1 × Jabalina de cobre c/ tomacable + caja de inspección PAT`,
+        `Cinta aisladora PVC (negro, celeste, verde/amarillo), precintos y punteras huecas`
+      ];
+
+      renderCheckList("elMaterials", mats, "mat");
+    }
+
+    function renderTools() {
+      const container = document.getElementById("toolsContainer");
+      container.innerHTML = Object.entries(TOOLS_DATA).map(([cat], ci) => `
+        <h3>${escapeHtml(cat)}</h3>
+        <ul class="check-list" id="tool_cat_${ci}"></ul>
+      `).join("");
+
+      Object.entries(TOOLS_DATA).forEach(([cat, items], ci) => {
+        renderCheckList("tool_cat_" + ci, items, "tool_" + ci);
+      });
+    }
+
+    function buildExportText() {
+      const lines = ["=== CALCELECTRO AR — LISTA DE MATERIALES ===", ""];
+      const sysText = document.getElementById("elSystem").value === "tri" ? "Trifásica 380V" : "Monofásica 220V";
+      lines.push(`Instalación: ${sysText} | Demanda: ${document.getElementById("elDemandKw").value} kW`);
+      lines.push("");
+
+      document.querySelectorAll("#tab-materiales .check-item").forEach(li => {
+        const mark = li.querySelector("input").checked ? "[x]" : "[ ]";
+        lines.push(`${mark} ${li.querySelector("span").textContent.trim()}`);
+      });
+
+      lines.push("");
+      lines.push("HERRAMIENTAS Y EPP");
+      document.querySelectorAll("#tab-herramientas .check-item").forEach(li => {
+        const mark = li.querySelector("input").checked ? "[x]" : "[ ]";
+        lines.push(`${mark} ${li.querySelector("span").textContent.trim()}`);
+      });
+      return lines.join("\n");
+    }
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = buildExportText();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Lista copiada al portapapeles");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Lista copiada");
+      }
+      closeDrawer();
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const text = buildExportText();
+      try {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "materiales_electricos_calcelectro.txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Archivo .TXT descargado");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("WebView sin descarga: lista copiada");
+      }
+      closeDrawer();
+    });
+
+    // Guardado seguro al pasar a segundo plano y botón físico atrás de Android
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveState();
+    });
+    window.addEventListener("pagehide", saveState);
+    document.addEventListener("backbutton", (e) => {
+      if (drawer.classList.contains("open")) {
+        e.preventDefault();
+        closeDrawer();
+      }
+    }, false);
+
+    ["elSystem", "elWorkType", "elConduit", "elLength", "elDemandKw"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", () => {
+          calculateAll();
+          renderLoads();
+        });
+        el.addEventListener("change", () => {
+          calculateAll();
+          renderLoads();
+        });
+      }
+    });
+
+    // Inicio
+    loadState();
+    applyTheme();
+    setTab(state.activeTab);
+    renderCatalog();
+    renderLoads();
+    renderTools();
+    calculateAll();
+  </script>
+</body>
+</html>

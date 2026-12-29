@@ -1,0 +1,26 @@
+{
+  "appId": "com.lafabricapp.electricalcarg",
+  "appName": "ElectriCalcArg",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "*"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0d1117",
+    "hardwareAccelerated": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0d1117",
+      "androidScaleType": "FIT_CENTER",
+      "showSpinner": false,
+      "androidSplashResourceName": "splash"
+    }
+  }
+}
